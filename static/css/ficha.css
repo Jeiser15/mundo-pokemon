@@ -253,8 +253,8 @@ body.ficha-abierta { position:fixed; right:0; left:0; width:100%; overflow:hidde
 .ficha-modal[data-rareza] .cerrar-ficha:hover { background:var(--oro); color:var(--negro); }
 .ficha-modal[data-rareza] .detail {
   background:radial-gradient(ellipse 70% 30% at 50% 0,#d9ad4a17,transparent) padding-box,linear-gradient(var(--negro),var(--negro)) padding-box,var(--marco) border-box;
-  background-size:auto,auto,300% 300%;
-  animation:entrada .45s ease both,marco-oro 9s ease-in-out infinite alternate;
+  background-size:auto,auto,300% 300%; background-position:0 0,0 0,50% 50%;
+  animation:entrada .45s ease both;
 }
 
 /* Barra superior: luces doradas en vez de verdes. */
@@ -352,7 +352,6 @@ body.ficha-abierta { position:fixed; right:0; left:0; width:100%; overflow:hidde
 
 @keyframes radar-crece { from { opacity:0; transform:scale(.2); } }
 /* El brillo recorre el marco de oro (solo se mueve la capa del borde). */
-@keyframes marco-oro { from { background-position:0 0,0 0,0% 50%; } to { background-position:0 0,0 0,100% 50%; } }
 @keyframes ficha-fundido { from { opacity:.35; } }
 @keyframes ficha-aparece { from { opacity:0; } }
 @keyframes ficha-desaparece { to { opacity:0; } }

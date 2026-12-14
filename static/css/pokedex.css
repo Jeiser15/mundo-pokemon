@@ -64,12 +64,14 @@ body[data-vista="catalogo"] footer a { color:#5ce1ff; }
 
 /* La barra de arriba: la lente azul (late más deprisa mientras escanea), tres luces, el registro y el grito. */
 .escaner-barra { display:flex; align-items:center; gap:11px; padding:2px 2px 0 4px; }
-.escaner-lente { flex:none; width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 34% 30%,#e6f7ff 0 8%,#5ce1ff 22%,#3d8bff 52%,#0b2a6e 100%); box-shadow:0 0 0 3px #0a1630,0 0 0 4px #5ce1ff66,0 0 18px #3d8bffaa; animation:lente 3.2s ease-in-out infinite; }
+.escaner-lente { flex:none; width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 34% 30%,#e6f7ff 0 8%,#5ce1ff 22%,#3d8bff 52%,#0b2a6e 100%); box-shadow:0 0 0 3px #0a1630,0 0 0 4px #5ce1ff66,0 0 14px #3d8bff88; position:relative; }
+.escaner-lente::after { content:""; position:absolute; inset:0; border-radius:50%; box-shadow:0 0 0 4px #5ce1ffaa,0 0 26px #5ce1ffcc; opacity:0;
+  animation:lente 3.2s ease-in-out infinite; }
 .escaner-luces { display:flex; gap:5px; }
 .escaner-luces i { width:7px; height:7px; border-radius:50%; background:#ff5a5f; opacity:.45; }
 .escaner-luces i:nth-child(2) { background:#ffd166; }
 .escaner-luces i:nth-child(3) { background:#6ee7a2; }
-.escaneando .escaner-lente { animation-duration:.55s; }
+.escaneando .escaner-lente::after { animation-duration:.55s; }
 .escaneando .escaner-luces i { animation:luz .5s steps(2) infinite; }
 .escaneando .escaner-luces i:nth-child(2) { animation-delay:.16s; }
 .escaneando .escaner-luces i:nth-child(3) { animation-delay:.32s; }
@@ -237,7 +239,7 @@ body[data-vista="catalogo"] footer a { color:#5ce1ff; }
 .pokemon-card.es-singular > strong { color:#f6e6ff; }
 
 @keyframes tarjeta-entra { from { opacity:0; transform:translateY(18px) scale(.96); } }
-@keyframes lente { 0%,100% { box-shadow:0 0 0 3px #0a1630,0 0 0 4px #5ce1ff66,0 0 14px #3d8bff88; } 50% { box-shadow:0 0 0 3px #0a1630,0 0 0 4px #5ce1ffaa,0 0 26px #5ce1ffcc; } }
+@keyframes lente { 0%,100% { opacity:0; } 50% { opacity:1; } }
 @keyframes luz { 50% { opacity:1; box-shadow:0 0 8px currentColor; } }
 @keyframes barrido { 0% { opacity:1; transform:translateY(-100%); } 85% { opacity:1; } 100% { opacity:0; transform:translateY(0); } }
 @keyframes materializar { from { clip-path:inset(0 0 100% 0); filter:brightness(2.2) drop-shadow(0 0 24px #5ce1ff); } to { clip-path:inset(0 0 0 0); } }
@@ -283,5 +285,5 @@ body[data-vista="catalogo"] footer a { color:#5ce1ff; }
 }
 
 @media (prefers-reduced-motion:reduce) {
-  .pokemon-card, .pokemon-image::after, .escaner-lente, .escaner-luces i, #escaner-imagen, .escaner-barrido, .escaner-stats em, .escaner-descripcion::after, .escaner-grito { animation:none !important; }
+  .pokemon-card, .pokemon-image::after, .escaner-lente, .escaner-lente::after, .escaner-luces i, #escaner-imagen, .escaner-barrido, .escaner-stats em, .escaner-descripcion::after, .escaner-grito { animation:none !important; }
 }

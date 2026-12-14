@@ -69,7 +69,8 @@ body[data-vista="duelo"] footer a { color:#ff8f4d; }
 .escaparate-figura img { width:auto; height:calc(var(--alto, 56) * .15625cqw); image-rendering:pixelated; filter:drop-shadow(0 6px 4px #000000a6); animation:figura-respira 2.6s ease-in-out infinite; animation-delay:calc(var(--i, 0) * -.45s); }
 .escaparate-figura.tuyo img { scale:-1 1; } /* mira hacia el rival */
 .escaparate-sombra { position:absolute; left:var(--x); top:var(--y); width:calc(var(--sombra, 46) * .15625cqw); height:calc(var(--sombra, 46) * .07cqw); border-radius:50%; background:radial-gradient(#000000a6,transparent 70%); translate:-50% -50%; }
-.escaparate-misterio { display:grid; place-items:center; width:calc(var(--alto, 74) * .15625cqw); height:calc(var(--alto, 74) * .15625cqw); border:1px solid #ff8f4d80; border-radius:50%; background:radial-gradient(circle at 50% 40%,#2a170c,#0b0705 70%); box-shadow:0 0 26px #ff8f4d4d,inset 0 0 18px #ff8f4d33; color:var(--brasa-clara); font-family:var(--serif); font-size:calc(var(--alto, 74) * .08cqw); font-style:italic; animation:misterio-late 2.8s ease-in-out infinite; }
+.escaparate-misterio { display:grid; place-items:center; width:calc(var(--alto, 74) * .15625cqw); height:calc(var(--alto, 74) * .15625cqw); border:1px solid #ff8f4d80; border-radius:50%; background:radial-gradient(circle at 50% 40%,#2a170c,#0b0705 70%); box-shadow:0 0 22px #ff8f4d40,inset 0 0 16px #ff8f4d2e; color:var(--brasa-clara); font-family:var(--serif); font-size:calc(var(--alto, 74) * .08cqw); font-style:italic; position:relative; }
+.escaparate-misterio::after { content:""; position:absolute; inset:-1px; border-radius:50%; box-shadow:0 0 34px #ff8f4d73,inset 0 0 22px #ff8f4d4d; opacity:0; pointer-events:none; animation:misterio-late 2.8s ease-in-out infinite; }
 .escaparate-vs { color:var(--brasa-clara); font-family:var(--serif); font-size:4cqw; font-style:italic; text-shadow:0 0 18px #ff8f4d,0 3px 6px #000; }
 .escaparate-rotulo { position:relative; margin-top:-2%; color:var(--apagado); font-family:var(--serif); font-size:13px; letter-spacing:1px; text-align:center; }
 .escaparate-rotulo b { color:var(--brasa-clara); font-weight:400; }
@@ -153,7 +154,8 @@ body[data-vista="duelo"] footer a { color:#ff8f4d; }
 .interruptor input:focus-visible + .interruptor-pista { outline:2px solid var(--brasa); outline-offset:3px; }
 .interruptor strong { display:block; font-size:14px; }
 .interruptor small { color:var(--apagado); font-size:12px; }
-.duelo-iniciar { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:4px; padding:17px 26px; border:0; border-radius:99px; background:var(--pildora); box-shadow:0 10px 30px #ff8f4d40; color:#2a1206; font-size:15px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; animation:iniciar-brilla 2.4s ease-in-out infinite; transition:transform .2s; }
+.duelo-iniciar { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:4px; padding:17px 26px; border:0; border-radius:99px; background:var(--pildora); box-shadow:0 10px 30px #ff8f4d40; color:#2a1206; font-size:15px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; transition:transform .2s; position:relative; }
+.duelo-iniciar::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:0 10px 40px #ff8f4d80; opacity:0; pointer-events:none; animation:iniciar-brilla 2.4s ease-in-out infinite; }
 .duelo-iniciar:hover { transform:translateY(-2px); }
 .resumen-panel .duelo-atras { align-self:flex-start; border-color:transparent; background:none; color:var(--apagado); font-weight:normal; }
 .resumen-panel .duelo-atras:hover { color:var(--crema); }
@@ -161,8 +163,8 @@ body[data-vista="duelo"] footer a { color:#ff8f4d; }
 @keyframes brasas-suben { to { transform:translateY(-300px); } }
 @keyframes brasas-suben-lejos { to { transform:translateY(-380px); } }
 @keyframes figura-respira { 0%,100% { translate:0 0; } 50% { translate:0 -3px; } }
-@keyframes misterio-late { 0%,100% { box-shadow:0 0 22px #ff8f4d40,inset 0 0 16px #ff8f4d2e; } 50% { box-shadow:0 0 34px #ff8f4d73,inset 0 0 22px #ff8f4d4d; } }
-@keyframes iniciar-brilla { 0%,100% { box-shadow:0 10px 30px #ff8f4d40; } 50% { box-shadow:0 10px 40px #ff8f4d80; } }
+@keyframes misterio-late { 0%,100% { opacity:0; } 50% { opacity:1; } }
+@keyframes iniciar-brilla { 0%,100% { opacity:0; } 50% { opacity:1; } }
 
 /* --- Pantallas medianas y móviles ---------------------------------------------------------- */
 @media (max-width:1000px) {

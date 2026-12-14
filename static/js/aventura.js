@@ -150,9 +150,12 @@ function fichaPokemon(d, { nivel = null, silueta = false, clase = 'av-mini' } = 
 const chipTipo = tipo => crear('span', { clase: 'av-tipo', estilos: { '--color-tipo': colorTipo(tipo) } }, crearIcono(TIPOS[tipo].icono), TIPOS[tipo].nombre);
 
 /** Una copa dibujada con CSS, del color de la región. */
-const trofeo = ([a, b], clase = '') => crear('span', { clase: 'trofeo ' + clase, estilos: { '--trofeo-a': a, '--trofeo-b': b } },
+/** El trofeo de una región (REGIONES_AVENTURA): su metal (data-metal), una gema y la base con sus colores. */
+const trofeo = (r, clase = '') => crear('span', { clase: 'trofeo ' + clase, atributos: { 'data-metal': r.trofeo || 'oro' },
+  estilos: { '--trofeo-a': r.colores[0], '--trofeo-b': r.colores[1] } },
   crear('span', { clase: 'trofeo-asa izquierda' }), crear('span', { clase: 'trofeo-asa derecha' }),
-  crear('span', { clase: 'trofeo-copa' }), crear('span', { clase: 'trofeo-pie' }), crear('span', { clase: 'trofeo-base' }));
+  crear('span', { clase: 'trofeo-copa' }), crear('span', { clase: 'trofeo-gema' }), crear('span', { clase: 'trofeo-corona' }),
+  crear('span', { clase: 'trofeo-pie' }), crear('span', { clase: 'trofeo-base' }));
 
 // --- Inicio -------------------------------------------------------------------------------------------
 
@@ -165,6 +168,7 @@ export function iniciarAventura() {
     info: seccion.querySelector('#aventura-info'),
     panel: seccion.querySelector('#aventura-panel'),
     vitrina: seccion.querySelector('#aventura-vitrina'),
+    salonResumen: seccion.querySelector('#aventura-salon-resumen'),
   });
   mapa = crearMapa(nodos.lienzo);
   // El mapa solo se anima si se ve: la vista está abierta, la pestaña también y el mapa está en pantalla.
@@ -565,7 +569,7 @@ function cartaPartido(t, partido, v) {
     crear('div', { clase: 'av-previa-ronda' },
       crear('span', { texto: RONDAS[t.ronda].nombre + (partido.grupo != null ? ` · Grupo ${GRUPOS[partido.grupo]}` : '') }),
       crear('span', { texto: nombreArena(t, escenario) })),
-    ...(final ? [crear('div', { clase: 'av-previa-copa', atributos: { 'aria-hidden': 'true' } }, trofeo(r.colores))] : []),
+    ...(final ? [crear('div', { clase: 'av-previa-copa', atributos: { 'aria-hidden': 'true' } }, trofeo(r))] : []),
     crear('div', { clase: 'av-previa-duelo' },
       lado(entrenador.aspecto, entrenador.nombre, crear('small', { texto: `Nv. ${nivel}` }), false),
       crear('span', { clase: 'av-vs', texto: 'VS' }),
@@ -710,7 +714,7 @@ function cuadro(t) {
         crear('b', { texto: p?.resultado ? String(lado ? p.resultado.visitante : p.resultado.local) : '' }))))));
   });
   return crear('div', { clase: 'av-cuadro' }, ...columnas,
-    crear('div', { clase: 'av-cuadro-copa', atributos: { 'aria-hidden': 'true' } }, trofeo(REGIONES_AVENTURA[t.region].colores)));
+    crear('div', { clase: 'av-cuadro-copa', atributos: { 'aria-hidden': 'true' } }, trofeo(REGIONES_AVENTURA[t.region])));
 }
 
 /** Tu equipo sellado, con su nivel actual. */
@@ -758,7 +762,7 @@ function pantallaCampeon(t, v) {
     }))),
     crear('div', { clase: 'av-campeon-escena' },
       crear('span', { clase: 'av-foco', atributos: { 'aria-hidden': 'true' } }),
-      trofeo(r.colores, 'grande'),
+      trofeo(r, 'grande'),
       retratoEntrenador(entrenador.aspecto, { escala: 6, pose: 'celebra', clase: 'av-sprite' })),
     etiqueta(`Región ${romano(t.region)} · ${r.region}`),
     crear('h3', { clase: 'av-campeon-titulo' }, ultima ? '¡Eres leyenda!' : '¡Campeón!'),
@@ -811,7 +815,7 @@ function pantallaLeyenda() {
     crear('div', { clase: 'av-campeon-escena' }, crear('span', { clase: 'av-foco', atributos: { 'aria-hidden': 'true' } }), retratoEntrenador(entrenador.aspecto, { escala: 6, pose: 'celebra', clase: 'av-sprite' })),
     etiqueta('Nueve de nueve'),
     crear('h3', { clase: 'av-campeon-titulo' }, `${entrenador.nombre}, leyenda`),
-    crear('p', { texto: 'Ganaste las nueve copas, de la Meseta Añil al Área Cero. Tus equipos campeones están en el Salón de la Fama.' }),
+    crear('p', { texto: 'Ganaste las nueve copas, de la Meseta Índigo al Área Cero. Tus equipos campeones están en el Salón de la Fama.' }),
     crear('div', { clase: 'av-acciones' }, crear('span'),
       boton('Empezar otra aventura', () => {
         if (!confirm('¿Empezar de cero? Se borrarán tus copas y tus cifras de la aventura (tu entrenador se queda).')) return;
@@ -824,19 +828,46 @@ function pantallaLeyenda() {
 
 // --- Salón de la fama --------------------------------------------------------------------------------------
 
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+
+/**
+ * El Salón de la Fama: una vitrina por liga, cada una con su número, su trofeo sobre un pedestal con foco, lo que
+ * pasó allí en el anime (r.anime) y, si la ganaste, la fecha, el marcador de la final y el equipo que la ganó.
+ * La que se está jugando lleva «En juego»; las demás, apagadas y con el trofeo en sombra.
+ */
 function pintarVitrina() {
+  const ganadas = datos.conquistas.length;
+  const actual = regionEnCurso();
+  nodos.salonResumen.replaceChildren(
+    crear('span', { clase: 'av-salon-cifra' }, crear('b', { texto: String(ganadas) }), ` / ${REGIONES}`),
+    crear('span', { clase: 'av-salon-pista', atributos: { 'aria-hidden': 'true' } },
+      ...REGIONES_AVENTURA.map((r, i) => crear('i', { clase: conquistada(i) ? 'ganada' : i === actual ? 'actual' : '', estilos: { '--color': r.colores[0] } }))),
+    crear('span', { clase: 'av-salon-texto', texto: ganadas >= REGIONES ? 'Las nueve ligas son tuyas: eres leyenda.'
+      : ganadas ? `${ganadas === 1 ? 'Un trofeo' : `${ganadas} trofeos`} en la vitrina. Siguiente: ${REGIONES_AVENTURA[actual].copa}.`
+        : `La vitrina está vacía. Tu viaje empieza en la ${REGIONES_AVENTURA[0].copa}.` }));
   nodos.vitrina.replaceChildren(...REGIONES_AVENTURA.map((r, i) => {
     const copa = datos.conquistas.find(c => c.region === i);
-    const hueco = crear('article', { clase: 'av-vitrina-copa' + (copa ? ' ganada' : ''), estilos: { '--trofeo-a': r.colores[0], '--trofeo-b': r.colores[1] } },
-      trofeo(copa ? r.colores : ['#3a4466', '#2a3350']),
+    const enJuego = !copa && i === actual;
+    const estado = copa ? 'ganada' : enJuego ? 'actual' : 'bloqueada';
+    const fecha = copa ? new Date(copa.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const detalle = copa
+      ? [`★ Ganada el ${fecha}`, copa.marcador && copa.rival ? `final ${copa.marcador} ante ${copa.rival}` : '', copa.intento > 1 ? `al ${copa.intento}.º intento` : '']
+        .filter(Boolean).join(' · ')
+      : enJuego ? '● En juego' : `Por ganar · campeón: ${r.campeon.nombre}`;
+    const texto = crear('div', { clase: 'av-vitrina-texto' },
+      crear('span', { clase: 'av-vitrina-region', texto: `${r.region} · ${r.estadio}` }),
       crear('strong', { texto: r.copa }),
-      crear('small', { texto: copa ? `${r.region} · ${new Date(copa.fecha).toLocaleDateString('es')}${copa.intento > 1 ? ` · intento ${copa.intento}` : ''}` : `${r.region} · por ganar` }));
+      crear('span', { clase: 'av-vitrina-estado', texto: detalle }),
+      crear('p', { clase: 'av-vitrina-anime' }, crear('b', { texto: 'En el anime' }), r.anime || ''));
     if (copa) {
-      const fila = crear('div', { clase: 'av-vitrina-equipo' });
-      hueco.append(fila);
+      const fila = crear('div', { clase: 'av-vitrina-equipo', atributos: { 'aria-label': 'El equipo campeón' } });
+      texto.append(fila);
       Promise.all(copa.equipo.map(id => detallesDe(id))).then(d => fila.replaceChildren(...d.map(x => crear('img', { src: x.sprite || x.imagen, alt: nombreTitulo(x.nombre), title: nombreTitulo(x.nombre), loading: 'lazy' })))).catch(() => {});
     }
-    return hueco;
+    return crear('article', { clase: `av-vitrina-copa ${estado}`, estilos: { '--trofeo-a': r.colores[0], '--trofeo-b': r.colores[1] } },
+      crear('div', { clase: 'av-vitrina-altar', atributos: { 'aria-hidden': 'true' } },
+        crear('span', { clase: 'av-vitrina-numero', texto: ROMANOS[i] || String(i + 1) }), trofeo(r), crear('span', { clase: 'av-vitrina-pedestal' })),
+      texto);
   }));
 }
 
@@ -864,7 +895,7 @@ function creador(guardado) {
   let paso = 0;
   const reloj = setInterval(() => {
     if (!vista.isConnected) { clearInterval(reloj); return; }
-    if (ocupado) return;
+    if (ocupado || seccion.hidden || document.hidden) return; // sin repintar mientras no se ve
     paso++;
     pintarRetrato(vista, estado.aspecto, { escala: ESCALA, pose, dy: pose === 'quieto' && !movimientoReducido.matches ? paso % 2 : 0 });
   }, 650);

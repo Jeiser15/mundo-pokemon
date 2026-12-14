@@ -20,7 +20,7 @@
 .rueda-marco { display:grid; justify-items:center; gap:18px; }
 
 /* --- La rueda ---------------------------------------------------------------------------------- */
-.rueda { position:relative; width:min(640px,100%); aspect-ratio:1; }
+.rueda { position:relative; width:min(640px,100%); aspect-ratio:1; container-type:inline-size; }
 /* Órbita por la que van los medallones (radio 42 %) y otra, punteada, alrededor del centro. */
 .rueda-orbita { position:absolute; inset:8%; border:1px solid color-mix(in srgb,var(--tipo-elegido) 35%,#ffffff1a); border-radius:50%; }
 .rueda-orbita::before { content:''; position:absolute; inset:23%; border:1px dashed color-mix(in srgb,var(--tipo-elegido) 40%,#ffffff1f); border-radius:50%; animation:anillo 90s linear infinite; }
@@ -30,9 +30,14 @@
 .rueda-linea { fill:none; stroke-width:.5; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; animation:trazar .5s ease-out calc(300ms + var(--n) * 60ms) forwards; }
 .rueda-linea.fuerte { stroke:var(--fuerte); filter:drop-shadow(0 0 .8px #c9ed96); }
 .rueda-linea.debil { stroke:var(--debil); filter:drop-shadow(0 0 .8px #ff5a5f); }
-.rueda-chispa { filter:drop-shadow(0 0 1.2px #fff); }
-.rueda-chispa.fuerte { fill:#f0ffd9; }
-.rueda-chispa.debil { fill:#ffd0d1; }
+/* Las chispas: HTML encima del SVG, movidas con translate (en cqw = 1 % de la rueda = 1 unidad del SVG), por el
+   compositor. Invisibles hasta su primer viaje (el retraso escalona una detrás de otra). */
+.rueda-chispas { position:absolute; inset:0; z-index:1; pointer-events:none; }
+.rueda-chispa { position:absolute; left:calc(var(--x) * 1%); top:calc(var(--y) * 1%); width:1.8cqw; height:1.8cqw; margin:-.9cqw 0 0 -.9cqw;
+  border-radius:50%; opacity:0; animation:chispa-viaje 1.8s linear var(--retraso) infinite; }
+.rueda-chispa.fuerte { background:#f0ffd9; box-shadow:0 0 1.2cqw #fff; }
+.rueda-chispa.debil { background:#ffd0d1; box-shadow:0 0 1.2cqw #fff; }
+@keyframes chispa-viaje { from { opacity:1; translate:0 0; } to { opacity:1; translate:calc(var(--dx) * 1cqw) calc(var(--dy) * 1cqw); } }
 
 /* El centro: el hábitat animado del tipo elegido, en redondo, con su símbolo y su nombre delante. */
 .rueda-portal { position:absolute; inset:30%; z-index:2; overflow:hidden; isolation:isolate; border-radius:50%; background:#06110c;

@@ -653,6 +653,14 @@ Para exponer otro recurso de PokéAPI (p. ej. `move`), añádelo a `RECURSOS_PER
   Teselia 26 %, Kalos 16 %, Alola 12 %, Galar 7 %, Paldea 6 % (la final de Paldea, ≈ 10–20 % si llegas). Un 6
   contra 6 amplifica cualquier ventaja pequeña: por eso la CURVA sube a pasos finos; la estrategia «maestro» del
   rival pesa muchísimo (solo en las finales desde Teselia). Si cambias la curva, vuelve a medir.
+- **Nombres de las ligas y Salón de la Fama**: el usuario dijo que «Copa X» se veía «muy ordinario» y pidió referencias
+  del anime. Son las ligas que recorrió Ash: Liga Índigo, Conferencia Plateada, Colosalia, Lirio del Valle, Vertress,
+  Luminalia, Liga Manalo, Serie Mundial de Coronación y, en Paldea (el anime no tiene liga), Gran Corona del Área Cero.
+  Todos FEMENINOS: los textos dicen «la ${copa}». Cada región lleva `anime` (lo que le pasó allí a Ash) y `trofeo` (el
+  metal: `.trofeo[data-metal]` en aventura.css, con gema de la región; «corona» le pone corona). El Salón de la Fama
+  («La vitrina de los campeones») muestra un resumen (n / 9 y una pista de 9 marcas) y una vitrina por liga: número
+  romano, trofeo en un pedestal con foco, estado (ganada con fecha, final y rival / en juego / por ganar con su campeón),
+  «En el anime» y el equipo campeón. Las ligas por ganar dejan el trofeo en sombra.
 - **Entrenadores** (entrenador.js): SOLO hay dos clases. Historia: el usuario rechazó un dibujo de perfil («feos»), luego
   uno de 3/4 hecho pieza a pieza al estilo de HG/SS (gorras, chaquetas, pantalones, peinados…) y, el 2026-11-25, pasó
   una imagen (pixel art ampliado ×5: un chico con pañuelo azul marino, camiseta de rayas azules y blancas, bandolera
@@ -716,6 +724,30 @@ Para exponer otro recurso de PokéAPI (p. ej. `move`), añádelo a `RECURSOS_PER
 - `TABLA_TIPOS` se comprobó contra PokéAPI (/type/<tipo>, damage_relations): coincide en los 18 tipos.
 - `.tabla-tipos-marco` necesita `position:relative`: sin él, los textos `.solo-lectores` (absolutos) de la
   tabla escapan del contenedor con scroll y ensanchan toda la página en móvil.
+- **Rendimiento** (medido con Chrome sin ventana por CDP, a 1440 px y a 390 px con la CPU ×4 como un móvil; scripts
+  `rendimiento.mjs`, `experimento.mjs`, `combate.mjs`, fuera del proyecto). Reglas para no volver a tener tirones:
+  - **Animaciones CSS infinitas: solo `transform`, `opacity`, `translate`/`rotate`/`scale`** (van en el compositor). Un
+    brillo que late se hace con un `::after` cuyo `opacity` sube y baja, no animando `box-shadow`, `filter`,
+    `background-position` ni `left`. Y NUNCA animar a la vez un elemento y su propio `::before`/`::after`: Chrome no
+    puede llevar los dos al compositor y recalcula los estilos de TODA la página en cada fotograma (por eso el anillo
+    discontinuo del héroe es `.hero-trazos` y no `.hero-orbita::before`, y las chispas de la rueda son `<i>` con cqw
+    en vez de `animateMotion` de SVG). Antes, el Inicio en reposo gastaba un 67 % de CPU en un móvil.
+  - **Variables de color que se funden** (`@property` + `transition`): la transición se pone en el elemento MÁS
+    PEQUEÑO que contenga a todos los que la usan (`--tipo-hero` en `.hero-escena`, no en `.hero`), con
+    `inherits:false` si solo la usa ese elemento (`--luz-a/--luz-b` en `.mundo-fondo`), y sin `transition` de
+    `border-color`/`background` en los hijos que dependen de ella (se reiniciaba en cada fotograma).
+  - **Lienzos pintados píxel a píxel** (escenarios, mapa): `getContext('2d', { willReadFrequently: true })` para
+    `getImageData`, y al terminar `copiaParaDibujar()` (escenarios.js) lo pasa a un lienzo normal: dibujar uno de CPU
+    en cada fotograma es lento. `iluminar` recorre solo la caja de cada luz (antes, todo el lienzo por luz: 1,5 s).
+    `dibujarFondo` guarda cada escenario en caché (`fondosPintados`); las tarjetas de arenas usan
+    `vistaPreviaDiferida` (se pinta al acercarse a la pantalla) y el Duelo en vivo pinta la arena de la ronda
+    siguiente en un rato libre (`requestIdleCallback`). El mapa pinta su base (mar, islas, acantilados) una sola vez
+    por visita (`base`) y encima lo que cambia; dibuja a 960×400 (el CSS lo amplía con `pixelated`) y en reposo a
+    30 fps (60 al viajar o celebrar).
+  - **Arena**: hasta `MAX_PARTICULAS` (500; la más vieja deja sitio) y los colores de cada partícula precalculados
+    (`rampaDe`: antes creaba un texto `rgb()` por partícula y fotograma).
+  - Lo que se anima por JS se para cuando no se ve (vista oculta, pestaña oculta o fuera de pantalla): el Duelo en
+    vivo, el mapa y el retrato del creador de la aventura.
 
 ## Pendiente / ideas
 

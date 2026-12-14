@@ -312,7 +312,7 @@ body[data-vista="aventura"] footer a { color:#f4f0e6; }
   background:radial-gradient(ellipse 70% 55% at 50% 10%,color-mix(in srgb,var(--trofeo-a,#ffd45e) 30%,transparent),transparent 70%),var(--av-panel); }
 .av-campeon-escena { position:relative; display:flex; align-items:flex-end; justify-content:center; gap:30px; padding-top:20px; isolation:isolate; }
 .av-campeon-escena .av-sprite { height:320px; filter:drop-shadow(0 10px 0 #0006); }
-.trofeo.grande { scale:2.2; margin:0 50px 70px; animation:av-trofeo 3s ease-in-out infinite; }
+.trofeo.grande { scale:2.2; margin:0 50px 70px; }
 .av-campeon-titulo { margin:0; color:var(--av-oro); font-family:var(--pixel); font-size:clamp(48px,7vw,88px); font-weight:700; text-shadow:4px 4px 0 var(--av-tinta);
   animation:av-entra .8s cubic-bezier(.2,1.4,.4,1) both; }
 .av-campeon-copa { margin:-10px 0 0; font-family:var(--pixel); font-size:22px; }
@@ -329,15 +329,36 @@ body[data-vista="aventura"] footer a { color:#f4f0e6; }
 .av-eliminado-cuerpo .av-titulo-pixel { margin:6px 0 10px; font-size:clamp(28px,3vw,40px); }
 .av-eliminado-cuerpo p { margin:0 0 10px; }
 
-/* El trofeo, dibujado con CSS: copa de plata, franja de la región, pie y base con sus colores. */
-.trofeo { position:relative; display:inline-block; flex:none; width:64px; height:76px; filter:drop-shadow(0 6px 0 #0006); }
+/* El trofeo, dibujado con CSS. Cada liga tiene su metal (data-metal: --m1 sombra, --m2 brillo, --m3 tono, --m4 canto),
+   una gema con los colores de su región y la base con sus colores; la Serie Mundial lleva corona. */
+.trofeo { --m1:#b8862a; --m2:#ffe9a6; --m3:#ffd45e; --m4:#c8902a;
+  position:relative; display:inline-block; flex:none; width:64px; height:76px; filter:drop-shadow(0 6px 0 #0006); }
+.trofeo[data-metal="plata"] { --m1:#6f7a8a; --m2:#ffffff; --m3:#c9d2de; --m4:#8e98a8; }
+.trofeo[data-metal="esmeralda"] { --m1:#16684a; --m2:#c8ffe6; --m3:#3cc08c; --m4:#1f8a60; }
+.trofeo[data-metal="cristal"] { --m1:#4f74b8; --m2:#ffffff; --m3:#b8d4ff; --m4:#7aa0e0; }
+.trofeo[data-metal="platino"] { --m1:#8a96a3; --m2:#ffffff; --m3:#e8eef5; --m4:#aab4bf; }
+.trofeo[data-metal="oroRosa"] { --m1:#a85e60; --m2:#ffe6dc; --m3:#f2a89c; --m4:#c27a72; }
+.trofeo[data-metal="coral"] { --m1:#b84a26; --m2:#ffe6c2; --m3:#ff9a5a; --m4:#d86a3a; }
+.trofeo[data-metal="obsidiana"] { --m1:#140c1e; --m2:#c9a6ff; --m3:#3c2458; --m4:#241638; }
 .trofeo > span { position:absolute; }
+/* El resplandor que late detrás (en la vitrina, si la ganaste, y en la pantalla de campeón): un ::after que solo
+   cambia de opacidad (va por el compositor; animar filter repintaba el trofeo en cada fotograma). */
+.trofeo { isolation:isolate; }
+.trofeo::after { content:""; position:absolute; inset:-16px -12px -4px; z-index:-1; border-radius:50%; pointer-events:none; opacity:0;
+  background:radial-gradient(closest-side,#ffe6a0cc,#ffe6a033 60%,transparent); }
 .trofeo-copa { left:50%; top:0; width:44px; height:38px; translate:-50% 0; border-radius:3px 3px 50% 50% / 3px 3px 70% 70%;
-  background:linear-gradient(100deg,#b8862a,#ffe9a6 32%,#ffd45e 52%,#c8902a 80%); box-shadow:inset 0 -7px 0 color-mix(in srgb,var(--trofeo-a) 80%,transparent),inset 0 2px 0 #ffffffaa; }
-.trofeo-asa { top:5px; width:16px; height:20px; border:4px solid #e8b84a; border-radius:50%; }
+  background:linear-gradient(100deg,var(--m1),var(--m2) 32%,var(--m3) 52%,var(--m4) 80%); box-shadow:inset 0 -7px 0 color-mix(in srgb,var(--trofeo-a) 80%,transparent),inset 0 2px 0 #ffffffaa; }
+.trofeo-gema { left:50%; top:11px; width:10px; height:10px; translate:-50% 0; rotate:45deg; border:2px solid var(--m1);
+  background:linear-gradient(135deg,#fff 0 18%,var(--trofeo-a) 30%,var(--trofeo-b)); box-shadow:0 0 6px var(--trofeo-a); }
+.trofeo-corona { display:none; left:50%; top:-11px; width:30px; height:12px; translate:-50% 0;
+  background:linear-gradient(90deg,var(--m1),var(--m2) 40%,var(--m3) 60%,var(--m4));
+  clip-path:polygon(0 100%,0 20%,22% 60%,35% 0,50% 55%,65% 0,78% 60%,100% 20%,100% 100%); }
+.trofeo[data-metal="corona"] .trofeo-corona { display:block; }
+.trofeo[data-metal="obsidiana"] .trofeo-copa { box-shadow:inset 0 -7px 0 color-mix(in srgb,var(--trofeo-a) 80%,transparent),inset 0 2px 0 #c9a6ff88,0 0 14px #9b4dff88; }
+.trofeo-asa { top:5px; width:16px; height:20px; border:4px solid var(--m4); border-radius:50%; }
 .trofeo-asa.izquierda { left:0; border-right-color:transparent; }
 .trofeo-asa.derecha { right:0; border-left-color:transparent; }
-.trofeo-pie { left:50%; top:37px; width:9px; height:16px; translate:-50% 0; background:linear-gradient(90deg,#b8862a,#ffe9a6,#b8862a); }
+.trofeo-pie { left:50%; top:37px; width:9px; height:16px; translate:-50% 0; background:linear-gradient(90deg,var(--m1),var(--m2),var(--m1)); }
 .trofeo-base { left:50%; top:52px; width:40px; height:14px; translate:-50% 0; border-radius:3px; background:linear-gradient(var(--trofeo-a),var(--trofeo-b)); box-shadow:inset 0 2px 0 #ffffff55; }
 
 /* --- Creador de entrenador --------------------------------------------------------------------- */
@@ -376,19 +397,54 @@ body[data-vista="aventura"] footer a { color:#f4f0e6; }
 .av-color { width:32px; height:32px; border:3px solid var(--av-tinta); border-radius:8px; background:var(--muestra); cursor:pointer; box-shadow:inset 0 -4px 0 #0003; }
 .av-color[aria-pressed="true"] { outline:3px solid var(--av-oro); outline-offset:2px; }
 
-/* --- Salón de la fama -------------------------------------------------------------------------- */
+/* --- Salón de la fama: «La vitrina de los campeones» ------------------------------------------------
+   Una vitrina por liga: número romano, el trofeo sobre un pedestal con un foco de los colores de su región,
+   nombre, estado (ganada / en juego / por ganar), lo que pasó allí en el anime y el equipo campeón. */
 .av-salon { margin-top:60px; }
-.av-salon .av-titulo-pixel { margin:4px 0 18px; font-size:clamp(30px,3vw,42px); }
-.av-vitrina { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-.av-vitrina-copa { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto 1fr; column-gap:14px; align-items:start; padding:14px;
+.av-salon .av-titulo-pixel { margin:4px 0 8px; font-size:clamp(30px,3vw,42px); }
+.av-salon-intro { max-width:760px; margin:0 0 18px; color:var(--av-apagado); }
+.av-salon-resumen { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin-bottom:18px; padding:12px 16px;
   border:2px solid #ffffff1a; border-radius:12px; background:#ffffff06; }
-.av-vitrina-copa .trofeo { grid-row:1 / 4; scale:.85; filter:grayscale(1) brightness(.5); }
-.av-vitrina-copa strong { font-family:var(--pixel); font-size:17px; font-weight:600; }
-.av-vitrina-copa small { color:var(--av-apagado); font-size:12px; }
-.av-vitrina-copa.ganada { border:3px solid var(--av-borde); background:radial-gradient(ellipse at 0 50%,color-mix(in srgb,var(--trofeo-a) 22%,transparent),transparent 70%),var(--av-panel); box-shadow:0 0 0 3px var(--av-tinta); }
-.av-vitrina-copa.ganada .trofeo { filter:drop-shadow(0 0 12px #ffd45e88); }
+.av-salon-cifra { color:var(--av-apagado); font-family:var(--pixel); font-size:20px; }
+.av-salon-cifra b { color:var(--av-oro); font-size:30px; }
+.av-salon-pista { display:flex; gap:6px; }
+.av-salon-pista i { width:22px; height:8px; border-radius:4px; background:#ffffff1a; }
+.av-salon-pista i.ganada { background:var(--color); box-shadow:0 0 8px var(--color); }
+.av-salon-pista i.actual { background:repeating-linear-gradient(90deg,var(--color) 0 3px,transparent 3px 6px); animation:av-parpadeo 1.6s steps(2) infinite; }
+.av-salon-texto { color:var(--av-texto); font-size:14px; }
+.av-vitrina { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.av-vitrina-copa { position:relative; display:grid; grid-template-columns:104px 1fr; gap:14px; align-items:start; padding:14px 16px 16px 10px; overflow:hidden;
+  border:2px solid #ffffff1a; border-radius:12px; background:#ffffff06; }
+.av-vitrina-numero { position:absolute; top:4px; left:50%; translate:-50% 0; color:var(--av-apagado); font-family:var(--pixel); font-size:13px; letter-spacing:.1em; line-height:1; }
+.av-vitrina-altar { position:relative; display:grid; justify-items:center; align-content:end; height:128px; padding-top:30px; isolation:isolate; }
+.av-vitrina-altar::before { content:""; position:absolute; inset:0 6px 10px; z-index:-1; border-radius:50% 50% 8px 8px / 30% 30% 8px 8px;
+  background:linear-gradient(color-mix(in srgb,var(--trofeo-a) 30%,transparent),transparent 85%); opacity:.25; }
+.av-vitrina-altar .trofeo { scale:.85; margin-bottom:-6px; }
+.av-vitrina-pedestal { width:78px; height:16px; border:2px solid var(--av-tinta); border-radius:4px;
+  background:linear-gradient(#3a4466,#252d48); box-shadow:inset 0 2px 0 #ffffff22; }
+.av-vitrina-texto { display:grid; gap:4px; min-width:0; }
+.av-vitrina-region { color:var(--av-apagado); font-family:var(--pixel); font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+.av-vitrina-copa strong { font-family:var(--pixel); font-size:19px; font-weight:600; line-height:1.15; }
+.av-vitrina-estado { color:var(--av-apagado); font-size:12px; }
+.av-vitrina-anime { margin:6px 0 0; padding-left:10px; border-left:2px solid color-mix(in srgb,var(--trofeo-a) 60%,transparent); color:var(--av-apagado); font-size:12.5px; line-height:1.45; }
+.av-vitrina-anime b { display:block; color:color-mix(in srgb,var(--trofeo-a) 70%,#ffffff); font-family:var(--pixel); font-size:11px; font-weight:400; letter-spacing:.06em; text-transform:uppercase; }
 .av-vitrina-equipo { display:flex; flex-wrap:wrap; margin-top:4px; }
 .av-vitrina-equipo img { width:44px; height:44px; image-rendering:pixelated; }
+/* Por ganar: el trofeo en sombra. */
+.av-vitrina-copa.bloqueada .trofeo { filter:brightness(0) opacity(.45); }
+.av-vitrina-copa.bloqueada strong { color:#c9d0e6; }
+/* En juego: el foco a medias y el estado parpadea con el color de la región. */
+.av-vitrina-copa.actual { border-color:color-mix(in srgb,var(--trofeo-a) 55%,transparent); }
+.av-vitrina-copa.actual .trofeo { filter:grayscale(.6) brightness(.8) drop-shadow(0 6px 0 #0006); }
+.av-vitrina-copa.actual .av-vitrina-altar::before { opacity:.55; }
+.av-vitrina-copa.actual .av-vitrina-estado { color:color-mix(in srgb,var(--trofeo-a) 70%,#ffffff); font-family:var(--pixel); }
+/* Ganada: foco encendido, trofeo que brilla y vitrina con los colores de la región. */
+.av-vitrina-copa.ganada { border:3px solid var(--av-borde); box-shadow:0 0 0 3px var(--av-tinta);
+  background:radial-gradient(ellipse at 0 30%,color-mix(in srgb,var(--trofeo-a) 24%,transparent),transparent 70%),var(--av-panel); }
+.av-vitrina-copa.ganada .av-vitrina-altar::before { opacity:1; }
+.av-vitrina-copa.ganada .trofeo::after, .trofeo.grande::after { animation:av-trofeo 3s ease-in-out infinite; }
+.av-vitrina-copa.ganada .av-vitrina-estado { color:var(--av-oro); }
+.av-vitrina-copa.ganada .av-vitrina-numero { color:var(--av-oro); }
 
 /* --- Animaciones ------------------------------------------------------------------------------- */
 @keyframes av-parpadeo { 50% { opacity:0; } }
@@ -401,7 +457,7 @@ body[data-vista="aventura"] footer a { color:#f4f0e6; }
 @keyframes av-bola { from { opacity:0; transform:translateY(-18px) scale(.6); } }
 @keyframes av-ball { 0% { opacity:0; transform:translateY(-40px); } 25% { opacity:1; transform:translateY(0); } 35%,55% { rotate:-14deg; } 45%,65% { rotate:14deg; }
   80% { opacity:1; rotate:0deg; scale:1; } 100% { opacity:0; scale:1.6; } }
-@keyframes av-trofeo { 0%,100% { filter:drop-shadow(0 6px 0 #0006) drop-shadow(0 0 10px #ffe6a055); } 50% { filter:drop-shadow(0 6px 0 #0006) drop-shadow(0 0 28px #ffe6a0cc); } }
+@keyframes av-trofeo { 0%,100% { opacity:.3; } 50% { opacity:1; } }
 @keyframes av-confeti { from { transform:translateY(0) rotate(0); } to { transform:translateY(760px) rotate(720deg); } }
 
 /* --- Pantallas medianas y móviles ----------------------------------------------------------- */
@@ -451,6 +507,8 @@ body[data-vista="aventura"] footer a { color:#f4f0e6; }
   .av-cuadro { grid-template-columns:1fr; }
   .av-equipo-fila { grid-template-columns:repeat(2,1fr); }
   .av-vitrina { grid-template-columns:1fr; }
+  .av-vitrina-copa { grid-template-columns:84px 1fr; }
+  .av-vitrina-altar .trofeo { scale:.7; }
   .av-campeon-escena .av-sprite { height:240px; }
   .trofeo.grande { scale:1.6; margin:0 30px 40px; }
   .av-eliminado-escena .av-sprite { height:160px; }

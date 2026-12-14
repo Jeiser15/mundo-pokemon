@@ -121,7 +121,7 @@ export function iniciarPortada() {
       estilos: { '--color-etiqueta': TIPOS[tipo]?.color || COLOR_POR_DEFECTO },
     })));
     const color = TIPOS[tipos[0]]?.color || COLOR_POR_DEFECTO;
-    hero.style.setProperty('--tipo-hero', color);
+    escena.style.setProperty('--tipo-hero', color); // en la escena: ver .hero-escena en portada.css
     ponerLuz(hero, color, momento.cielo); // arriba, su tipo; abajo, el cielo de este momento
   }
 

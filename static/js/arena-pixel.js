@@ -52,11 +52,24 @@ const pausa = ms => new Promise(listo => setTimeout(listo, reducido() ? Math.min
 const entre = (a, b) => a + Math.random() * (b - a);
 const lerp = (a, b, t) => a + (b - a) * t;
 
+const MAX_PARTICULAS = 500;
 const RGB = new Map();
 const rgb = hex => {
   if (!RGB.has(hex)) RGB.set(hex, [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
   return RGB.get(hex);
 };
+const RAMPAS = new Map();
+const PASOS_RAMPA = 32;
+/** Los colores de mezclar() precalculados en PASOS_RAMPA escalones (una partícula cambia de color sin crear textos nuevos en cada fotograma). */
+function rampaDe(colores) {
+  const clave = colores.join();
+  let rampa = RAMPAS.get(clave);
+  if (!rampa) {
+    rampa = Array.from({ length: PASOS_RAMPA + 1 }, (_, i) => mezclar(colores, i / PASOS_RAMPA));
+    RAMPAS.set(clave, rampa);
+  }
+  return rampa;
+}
 /** Color a lo largo de una lista (0 = el primero, 1 = el último): las partículas cambian de color al envejecer. */
 function mezclar(colores, t) {
   if (colores.length === 1) return colores[0];
@@ -76,6 +89,29 @@ export function dibujarVistaPrevia(escenario) {
   copia.height = ALTO;
   copia.getContext('2d').drawImage(vistasPrevias.get(escenario), 0, 0);
   return copia;
+}
+
+// Las vistas previas diferidas se pintan cuando están a punto de verse (en una vista oculta, nunca se acercan):
+// pintar las diez arenas del Duelo y del Inicio al cargar la página bloqueaba el arranque.
+const porPintar = new WeakMap();
+const observadorVistas = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entradas => {
+  for (const { target, isIntersecting } of entradas) {
+    if (!isIntersecting || !porPintar.has(target)) continue;
+    target.getContext('2d').drawImage(dibujarFondo(porPintar.get(target)), 0, 0);
+    porPintar.delete(target);
+    observadorVistas.unobserve(target);
+  }
+}, { rootMargin: '300px' }) : null;
+
+/** Como dibujarVistaPrevia, pero el lienzo se devuelve vacío y se pinta al acercarse a la pantalla. */
+export function vistaPreviaDiferida(escenario) {
+  if (!observadorVistas) return dibujarVistaPrevia(escenario);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = ANCHO;
+  lienzo.height = ALTO;
+  porPintar.set(lienzo, escenario);
+  observadorVistas.observe(lienzo);
+  return lienzo;
 }
 
 // --- Modelos: sprites animados (GIF) o fijos -----------------------------------------------------------
@@ -423,7 +459,10 @@ export function crearArenaPixel(lienzo, { escenario = 'bosque', clima = null, so
   const emitir = (ms, cadaCuadro, opciones) => efimero(ms, p => cadaCuadro(p), opciones);
   const particula = p => {
     if (reducido()) return;
-    particulas.push({ vx: 0, vy: 0, g: 0, arrastre: 0, tam: 2, tamFin: null, vida: 400, forma: 'cuadro', giro: 0, vgiro: 0, alfa: 1, capa: 'aire', ...p, nacio: ahora() });
+    if (particulas.length >= MAX_PARTICULAS) particulas.shift(); // la más vieja deja sitio (ataques muy cargados en móviles)
+    const nueva = { vx: 0, vy: 0, g: 0, arrastre: 0, tam: 2, tamFin: null, vida: 400, forma: 'cuadro', giro: 0, vgiro: 0, alfa: 1, capa: 'aire', ...p, nacio: ahora() };
+    if (nueva.colores?.length > 1) nueva.rampa = rampaDe(nueva.colores);
+    particulas.push(nueva);
   };
   const temblar = (fuerza, ms) => { if (!reducido() && fuerza >= temblor.fuerza * ((temblor.hasta - ahora()) / temblor.ms)) temblor = { fuerza, hasta: ahora() + ms, ms }; };
   const destellar = (color, ms, alfa = 0.6) => efimero(ms, p => { ctx.globalAlpha = alfa * (1 - p); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }, { capa: 'pantalla' });
@@ -3087,7 +3126,7 @@ export function crearArenaPixel(lienzo, { escenario = 'bosque', clima = null, so
 
   function dibujarParticula(p, t) {
     const vida = (t - p.nacio) / p.vida;
-    const color = p.colores ? mezclar(p.colores, vida) : p.color;
+    const color = p.rampa ? p.rampa[Math.round(Math.min(1, Math.max(0, vida)) * PASOS_RAMPA)] : p.colores ? p.colores[0] : p.color;
     const tam = p.tamFin == null ? p.tam : lerp(p.tam, p.tamFin, vida);
     const alfa = p.alfa * (vida > 0.6 ? 1 - (vida - 0.6) / 0.4 : 1);
     if (p.brillo) brillo(p.x, p.y, p.brillo * (1 - vida * 0.4), p.colores ? p.colores[Math.min(p.colores.length - 1, 1)] : color, alfa * 0.6);

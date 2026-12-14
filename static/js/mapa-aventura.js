@@ -10,7 +10,7 @@
 
 import { REGIONES_AVENTURA } from './datos.js';
 import { lienzoEntrenador, medidasDe } from './entrenador.js';
-import { pixel } from './escenarios.js';
+import { copiaParaDibujar, pixel } from './escenarios.js';
 
 const { herramientas, ruido, generador, paleta, tonoDe, umbral, aRgb } = pixel;
 
@@ -50,23 +50,37 @@ function forma(i, ruidoBorde) {
   return (x, y) => {
     const borde = (ruidoBorde(x * 0.5, y * 0.5) - 0.5) * 0.42;
     if (paisaje === 'islas') {
-      return Math.min(...ISLOTES.map(([dx, dy, k]) => Math.hypot((x - isla.x - dx) / (isla.rx * k), (y - isla.y - dy) / (isla.ry * k)) - borde));
+      let menor = Infinity; // un bucle y no Math.min(...map()): se llama en cada píxel cerca de la isla
+      for (const [dx, dy, k] of ISLOTES) menor = Math.min(menor, Math.hypot((x - isla.x - dx) / (isla.rx * k), (y - isla.y - dy) / (isla.ry * k)) - borde);
+      return menor;
     }
     return Math.hypot((x - isla.x) / isla.rx, (y - isla.y) / isla.ry) - borde;
   };
 }
+
+let base = null; // mar, islas y acantilados: no dependen de cómo vaya la aventura, se pintan una sola vez
 
 /** El mapa quieto: mar, ruta, islas con su paisaje, estadios y banderas. `estado`: { actual, conquistas: Set }. */
 function pintarPaisaje(estado) {
   const lienzo = document.createElement('canvas');
   lienzo.width = ANCHO_MAPA;
   lienzo.height = ALTO_MAPA;
-  const ctx = lienzo.getContext('2d');
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true });
   const h = herramientas(ctx);
+  base ??= pintarBase();
+  const { imagen, tierra, mar } = base;
+  ctx.putImageData(imagen, 0, 0);
+  pintarEncima(h, estado, tierra);
+  // Se dibuja en cada fotograma: mejor un lienzo normal que el de CPU (con `mar`, dónde hay mar abierto).
+  return Object.assign(copiaParaDibujar(lienzo), { mar });
+}
+
+/** El fondo del mapa píxel a píxel: { imagen, tierra (qué isla hay en cada píxel), mar (1 = mar abierto) }. */
+function pintarBase() {
   const azar = generador(20261124);
   const manchas = ruido(azar, 20); const olas = ruido(azar, 9); const bordes = ruido(azar, 14);
   const formas = ISLAS.map((_, i) => forma(i, bordes));
-  const imagen = ctx.createImageData(ANCHO_MAPA, ALTO_MAPA);
+  const imagen = new ImageData(ANCHO_MAPA, ALTO_MAPA);
   const d = imagen.data;
   const tierra = new Int8Array(ANCHO_MAPA * ALTO_MAPA).fill(-1); // qué isla hay en cada píxel
   const mar = new Uint8Array(ANCHO_MAPA * ALTO_MAPA);              // 1 = mar abierto (para los destellos)
@@ -106,9 +120,12 @@ function pintarPaisaje(estado) {
       d[q] = r * f; d[q + 1] = g * f; d[q + 2] = b * f;
     }
   }
-  ctx.putImageData(imagen, 0, 0);
-  lienzo.mar = mar;
+  return { imagen, tierra, mar };
+}
 
+/** Lo que cambia con la aventura (ruta recorrida, banderas…) y el paisaje de cada isla, sobre la base. */
+function pintarEncima(h, estado, tierra) {
+  const { ctx } = h;
   // La ruta: trazos de puntos de isla a isla (dorada en lo ya recorrido).
   for (let i = 0; i < ISLAS.length - 1; i++) {
     const hecho = estado.conquistas.has(i);
@@ -144,7 +161,6 @@ function pintarPaisaje(estado) {
     }
     ctx.putImageData(img, 0, 0);
   }
-  return lienzo;
 }
 
 /** Los puntos de la ruta entre la isla i y la siguiente (una curva suave por el mar). */
@@ -265,27 +281,24 @@ function pintarNube(w, azar) {
  */
 export function crearMapa(lienzo) {
   const ctx = lienzo.getContext('2d');
-  const mundo = document.createElement('canvas'); mundo.width = ANCHO_MAPA; mundo.height = ALTO_MAPA;
-  const m = mundo.getContext('2d');
+  // Se dibuja directamente en el lienzo visible, al tamaño del mundo (960×400), y el CSS lo amplía sin suavizar
+  // (image-rendering: pixelated): antes se ampliaba en JS a la resolución de la pantalla en cada fotograma.
+  lienzo.width = ANCHO_MAPA; lienzo.height = ALTO_MAPA;
+  const m = ctx;
   const reducido = matchMedia('(prefers-reduced-motion: reduce)');
   const azar = Math.random;
   let estado = { actual: 0, conquistas: new Set(), aspecto: null, seleccion: null, claveFondo: '' };
   let fondo = null;
+  let fondoPendiente = null; // { actual, conquistas }: el paisaje que falta pintar
   let viaje = null;       // { desde, hasta, inicio, duracion, listo }
   let fiesta = 0;         // hasta cuándo celebra el entrenador (fuegos)
   let pausado = false;
   let reloj = 0;
-  const nubes = [[120, 92, 60], [420, 78, 70], [720, 96, 54], [300, 350, 64], [860, 342, 58]].map(([x, y, w]) => ({ x, y, w, v: 3 + azar() * 4, lienzo: pintarNube(w, azar) }));
+  // Las nubes se pintan la primera vez que se dibuja el mapa (crearlas al cargar la página costaba ~130 ms).
+  let nubes = null;
+  const crearNubes = () => [[120, 92, 60], [420, 78, 70], [720, 96, 54], [300, 350, 64], [860, 342, 58]].map(([x, y, w]) => ({ x, y, w, v: 3 + azar() * 4, lienzo: pintarNube(w, azar) }));
   const destellos = [];
 
-  function medir() {
-    const r = lienzo.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(1, Math.round(r.width * dpr)); const hh = Math.max(1, Math.round(r.height * dpr));
-    if (lienzo.width !== w || lienzo.height !== hh) { lienzo.width = w; lienzo.height = hh; }
-  }
-  const observador = new ResizeObserver(() => { medir(); dibujar(performance.now()); });
-  observador.observe(lienzo);
 
   function posicionViaje(t) {
     const { desde, hasta, inicio, duracion } = viaje;
@@ -328,6 +341,8 @@ export function crearMapa(lienzo) {
   }
 
   function dibujar(t) {
+    // El paisaje se pinta la primera vez que de verdad se ve (con la vista oculta, pintar() solo lo apunta).
+    if (fondoPendiente) { fondo = pintarPaisaje(fondoPendiente); fondoPendiente = null; }
     if (!fondo) return;
     m.drawImage(fondo, 0, 0);
     const mover = !reducido.matches;
@@ -389,6 +404,7 @@ export function crearMapa(lienzo) {
       m.globalAlpha = 1;
     }
     // Nubes con su sombra en el mar, y gaviotas.
+    nubes ??= crearNubes();
     for (const n of nubes) {
       const x = mover ? ((n.x + (t / 1000) * n.v) % (ANCHO_MAPA + n.w * 2)) - n.w : n.x;
       m.globalAlpha = 0.16; m.fillStyle = '#06142a'; m.beginPath(); m.ellipse(x + n.w / 2 + 14, n.y + n.w * 0.5, n.w * 0.42, n.w * 0.13, 0, 0, Math.PI * 2); m.fill();
@@ -402,15 +418,16 @@ export function crearMapa(lienzo) {
         m.fillStyle = '#f4f8ff'; m.fillRect(Math.round(x), Math.round(y), 1, 1); m.fillRect(Math.round(x) - 2, Math.round(y) - ala, 2, 1); m.fillRect(Math.round(x) + 1, Math.round(y) - ala, 2, 1);
       }
     }
-    // Al lienzo visible, ampliado sin suavizar.
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(mundo, 0, 0, lienzo.width, lienzo.height);
   }
 
+  // En reposo (olas, nubes, banderas) basta con 30 fotogramas por segundo: en pixel art todo avanza a píxeles enteros
+  // y no se nota, y el mapa gasta la mitad. Al viajar o celebrar, a 60.
+  const CUADRO_REPOSO_MS = 1000 / 30 - 2;
+  let ultimoCuadro = 0;
   function bucle(t) {
     reloj = 0;
     if (pausado) return;
-    dibujar(t);
+    if (viaje || t < fiesta || t - ultimoCuadro >= CUADRO_REPOSO_MS) { ultimoCuadro = t; dibujar(t); }
     reloj = requestAnimationFrame(bucle);
   }
   const arrancar = () => { if (!reloj && !pausado) reloj = requestAnimationFrame(bucle); };
@@ -420,9 +437,8 @@ export function crearMapa(lienzo) {
     pintar({ actual, conquistas, aspecto, seleccion = null }) {
       const clave = actual + '|' + [...conquistas].sort().join(',');
       estado = { ...estado, actual: viaje ? estado.actual : actual, conquistas: new Set(conquistas), aspecto, seleccion };
-      if (clave !== estado.claveFondo) { fondo = pintarPaisaje({ actual, conquistas: new Set(conquistas) }); estado.claveFondo = clave; }
-      medir();
-      dibujar(performance.now());
+      if (clave !== estado.claveFondo) { fondoPendiente = { actual, conquistas: new Set(conquistas) }; estado.claveFondo = clave; }
+      if (!pausado) dibujar(performance.now());
       arrancar();
     },
     /** Camina por la ruta de la isla `desde` a la `hasta` (devuelve una promesa que se cumple al llegar). */

@@ -38,7 +38,7 @@ const movimientoReducido = matchMedia('(prefers-reduced-motion: reduce)');
 let elegido = null;
 let especiesPorTipo = null; // { fire: 81, … } cuando llega la lista de especies
 let medallones = {};
-let lineas, portal, simbolo, nombreCentro;
+let lineas, chispas, portal, simbolo, nombreCentro;
 
 /** Posición de cada tipo en la rueda (0–100): el primero arriba y después en el sentido de las agujas del reloj. */
 const posicion = indice => {
@@ -62,6 +62,7 @@ function crearRueda() {
   lineas.setAttribute('class', 'rueda-lineas');
   lineas.setAttribute('viewBox', '0 0 100 100');
   lineas.setAttribute('aria-hidden', 'true');
+  chispas = crear('div', { clase: 'rueda-chispas', atributos: { 'aria-hidden': 'true' } });
   simbolo = crear('span', { clase: 'rueda-simbolo' });
   nombreCentro = crear('span', { clase: 'rueda-nombre' });
   portal = crear('div', { clase: 'rueda-portal', atributos: { 'aria-hidden': 'true' } }, simbolo, nombreCentro);
@@ -78,7 +79,7 @@ function crearRueda() {
     }, crear('span', { clase: 'rueda-medallon' }, crearIcono(tipo.icono)), crear('small', { texto: tipo.nombre }))];
   }));
 
-  rueda.append(crear('span', { clase: 'rueda-orbita', atributos: { 'aria-hidden': 'true' } }), lineas, portal, ...Object.values(medallones));
+  rueda.append(crear('span', { clase: 'rueda-orbita', atributos: { 'aria-hidden': 'true' } }), lineas, chispas, portal, ...Object.values(medallones));
 
   // Flechas: el tipo siguiente o el anterior de la rueda (y el foco va con él).
   rueda.addEventListener('keydown', evento => {
@@ -91,33 +92,35 @@ function crearRueda() {
   });
 }
 
-/** Un radio entre el centro y un tipo del círculo, del que ataca al que recibe (con su chispa). */
-function linea(otro, clase, orden) {
+/** Desde dónde y hasta dónde va un radio (0–100): del tipo que ataca al que recibe. */
+function extremos(otro, clase) {
   const { x, y } = posicion(CLAVES.indexOf(otro));
   const ux = (x - 50) / RADIO, uy = (y - 50) / RADIO; // dirección del centro hacia ese tipo
-  const punto = r => `${(50 + ux * r).toFixed(2)} ${(50 + uy * r).toFixed(2)}`;
   const [desde, hasta] = clase === 'fuerte' ? [RADIO_PORTAL, RADIO - HUECO_MEDALLON] : [RADIO - HUECO_MEDALLON, RADIO_PORTAL];
-  const d = `M${punto(desde)} L${punto(hasta)}`;
+  return { x0: 50 + ux * desde, y0: 50 + uy * desde, x1: 50 + ux * hasta, y1: 50 + uy * hasta };
+}
+
+/**
+ * La chispa que recorre un radio. Es HTML y se mueve con `translate` (en cqw: 1 unidad del radio = 1 % de la rueda),
+ * que va por el compositor. Antes era un <animateMotion> de SVG: obligaba a maquetar la página en cada fotograma
+ * (la mitad de la CPU de un móvil con la vista quieta).
+ */
+function chispa(otro, clase, orden) {
+  const { x0, y0, x1, y1 } = extremos(otro, clase);
+  return crear('i', { clase: 'rueda-chispa ' + clase, estilos: {
+    '--x': x0.toFixed(2), '--y': y0.toFixed(2), '--dx': (x1 - x0).toFixed(2), '--dy': (y1 - y0).toFixed(2), '--retraso': `${(0.8 + orden * 0.15).toFixed(2)}s`,
+  } });
+}
+
+/** Un radio entre el centro y un tipo del círculo, del que ataca al que recibe. */
+function linea(otro, clase, orden) {
+  const { x0, y0, x1, y1 } = extremos(otro, clase);
   const camino = document.createElementNS(SVG, 'path');
-  camino.setAttribute('d', d);
+  camino.setAttribute('d', `M${x0.toFixed(2)} ${y0.toFixed(2)} L${x1.toFixed(2)} ${y1.toFixed(2)}`);
   camino.setAttribute('pathLength', '1');
   camino.setAttribute('class', 'rueda-linea ' + clase);
   camino.style.setProperty('--n', orden);
-  const grupo = document.createElementNS(SVG, 'g');
-  grupo.append(camino);
-  if (!movimientoReducido.matches) {
-    const luz = document.createElementNS(SVG, 'circle');
-    luz.setAttribute('r', '0.9');
-    luz.setAttribute('class', 'rueda-chispa ' + clase);
-    const viaje = document.createElementNS(SVG, 'animateMotion');
-    viaje.setAttribute('dur', '1.8s');
-    viaje.setAttribute('begin', `${0.8 + orden * 0.15}s`);
-    viaje.setAttribute('repeatCount', 'indefinite');
-    viaje.setAttribute('path', d);
-    luz.append(viaje);
-    grupo.append(luz);
-  }
-  return grupo;
+  return camino;
 }
 
 function pintarRueda(clave, relaciones) {
@@ -141,6 +144,10 @@ function pintarRueda(clave, relaciones) {
     ...fuertes.map((otro, i) => linea(otro, 'fuerte', i)),
     ...debiles.map((otro, i) => linea(otro, 'debil', fuertes.length + i)),
   );
+  chispas.replaceChildren(...(movimientoReducido.matches ? [] : [
+    ...fuertes.map((otro, i) => chispa(otro, 'fuerte', i)),
+    ...debiles.map((otro, i) => chispa(otro, 'debil', fuertes.length + i)),
+  ]));
   document.querySelector('#leyenda-fuerte').textContent = `${nombre} es fuerte contra`;
   document.querySelector('#leyenda-debil').textContent = `${nombre} es débil ante`;
 }

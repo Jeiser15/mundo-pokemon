@@ -7,8 +7,9 @@
 // movimiento reducido se queda quieta (la primera pareja en la primera arena).
 
 import { ESCENARIOS, rarezaDe, TIPOS } from './datos.js';
-import { crearArenaPixel, dibujarVistaPrevia } from './arena-pixel.js';
+import { crearArenaPixel, vistaPreviaDiferida } from './arena-pixel.js';
 import { calcularDanio, crearLuchador, otroLado } from './combate.js';
+import { dibujarFondo } from './escenarios.js';
 import { elegirEscenario } from './duelo.js';
 import { detallesDe, miLista } from './mi-equipo.js';
 import { leerRecord } from './simulacro.js';
@@ -104,6 +105,7 @@ async function muestra() {
         if (ataque.carga) await arena.preparar(lado, ataque.carga, ataque.tipo);
         await arena.atacar(lado, ataque);
         arena.golpear(otroLado(lado), { ...calcularDanio(yo, el, ataque), ataque });
+        if (turno === 3) enReposo(() => dibujarFondo(escenarios[(ronda + 1) % escenarios.length]));
         await pausa(1500);
       }
       await pausa(600);
@@ -112,6 +114,9 @@ async function muestra() {
     }
   }
 }
+
+/** Pinta el escenario de la ronda siguiente en un rato libre (queda en caché): así cambiar de arena no da un tirón. */
+const enReposo = tarea => (window.requestIdleCallback ? requestIdleCallback(tarea, { timeout: 1200 }) : setTimeout(tarea, 200));
 
 /** El texto bajo la arena: quién lucha o qué movimiento usa (con el color de su tipo). */
 function anunciar(texto, color = null) {
@@ -128,7 +133,7 @@ function pintarNovedades() {
 /** Las arenas (ESCENARIOS): al pulsar una, abre el Duelo con ella elegida. */
 function pintarArenas() {
   seccion.querySelector('#novedades-arenas').replaceChildren(...Object.entries(ESCENARIOS).map(([clave, datos]) => {
-    const vista = dibujarVistaPrevia(clave);
+    const vista = vistaPreviaDiferida(clave);
     vista.className = 'novedades-arena-vista';
     vista.setAttribute('aria-hidden', 'true');
     return crear('button', { type: 'button', clase: 'novedades-arena', title: datos.descripcion, alPulsar: () => { elegirEscenario(clave); location.hash = '#duelo'; } },

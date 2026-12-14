@@ -8,7 +8,7 @@
 // La última configuración se recuerda en este navegador.
 
 import { ESCENARIOS, MODOS_BATALLA, NIVELES_SIMULACRO } from './datos.js';
-import { dibujarVistaPrevia } from './arena-pixel.js';
+import { vistaPreviaDiferida } from './arena-pixel.js';
 import { usarLista } from './equipo.js';
 import { miLista, tamanoLista } from './mi-equipo.js';
 import { empezarCombate, leerRecord } from './simulacro.js';
@@ -46,7 +46,7 @@ let paso = 1;
 
 /** Vista previa del campo de un escenario (lienzo de 480×270 que el CSS agranda sin suavizar). */
 function vistaPrevia(escenario) {
-  const lienzo = dibujarVistaPrevia(escenario);
+  const lienzo = vistaPreviaDiferida(escenario);
   lienzo.className = 'vista-escenario';
   lienzo.setAttribute('aria-hidden', 'true');
   return lienzo;

@@ -19,7 +19,7 @@
 /* El cielo del momento del día (--cielo, js/portada.js) tiñe la palabra en cursiva, un brillo tras el título y la luz
    de abajo del fondo. Sin data-momento (antes de que cargue el JS) el título y el relato no se ven: así no cambian de golpe. */
 /* overflow-x:clip: el anillo de runas gira y su caja se salía por la derecha (la página se movía de lado). */
-.hero { --intervalo-hero:5s; position:relative; isolation:isolate; overflow-x:clip; transition:--tipo-hero .9s ease,--cielo 1.4s ease; }
+.hero { --intervalo-hero:5s; position:relative; isolation:isolate; overflow-x:clip; transition:--cielo 1.4s ease; }
 .hero::before { content:''; position:absolute; top:-90px; left:-12%; z-index:-1; width:62%; aspect-ratio:1.4; background:radial-gradient(closest-side,color-mix(in srgb,var(--cielo) 15%,transparent),transparent); pointer-events:none; }
 .hero-inner { display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr); align-items:center; gap:56px; min-height:640px; padding:36px 0 40px; }
 
@@ -66,21 +66,26 @@
 .hero-cifras dt { color:var(--apagado); font-size:9px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; }
 
 /* El destacado: un altar en el color de su tipo (anillo de marcas, órbita, halo y su sombra) */
-.hero-escena { position:relative; display:grid; justify-items:center; gap:18px; animation:entrada 1s .15s ease both; }
+/* --tipo-hero se funde AQUÍ y no en .hero: todos los que la usan están dentro, y así cada 5 s se recalcula solo la escena
+   (en .hero, el título, el buscador y la cinta también, en cada fotograma del fundido: un 20 % de CPU en un móvil). */
+.hero-escena { position:relative; display:grid; justify-items:center; gap:18px; animation:entrada 1s .15s ease both; transition:--tipo-hero .9s ease; }
 .hero-marca-agua { position:absolute; top:-6px; right:-6px; color:transparent; font-family:var(--serif); font-size:clamp(130px,14vw,220px); line-height:.8; letter-spacing:-4px; -webkit-text-stroke:1px color-mix(in srgb,var(--tipo-hero) 45%,#ffffff2e); opacity:.75; pointer-events:none; user-select:none; transition:opacity .3s ease; }
 .hero-altar { position:relative; display:grid; place-items:center; width:min(520px,100%); aspect-ratio:1; }
 .hero-altar > * { grid-area:1/1; }
 .hero-halo { width:80%; height:80%; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--tipo-hero) 65%,#fff) 0,color-mix(in srgb,var(--tipo-hero) 42%,transparent) 30%,color-mix(in srgb,var(--tipo-hero) 12%,transparent) 55%,transparent 70%); animation:halo 5s ease-in-out infinite; }
 .hero-runas { width:100%; height:100%; border-radius:50%; background:repeating-conic-gradient(color-mix(in srgb,var(--tipo-hero) 50%,#ffffffd0) 0 .7deg,transparent .7deg 6deg); mask:radial-gradient(circle,transparent 64%,#000 65%,#000 67.5%,transparent 68.5%); opacity:.55; animation:anillo 90s linear infinite; }
 .hero-orbita { position:relative; width:84%; height:84%; border:1px solid color-mix(in srgb,var(--tipo-hero) 40%,#ffffff20); border-radius:50%; box-shadow:0 0 0 12px #ffffff04,inset 0 0 60px color-mix(in srgb,var(--tipo-hero) 14%,transparent); animation:anillo 40s linear infinite; }
-.hero-orbita::before { content:''; position:absolute; inset:9%; border:1.5px dashed color-mix(in srgb,var(--tipo-hero) 45%,#ffffff2a); border-radius:50%; animation:anillo 30s linear infinite reverse; }
+/* El anillo discontinuo va en su propio elemento (antes era el ::before de la órbita, girando dentro de ella): un
+   elemento y su pseudoelemento animados a la vez no van al compositor y el Inicio recalculaba estilos en cada
+   fotograma. Gira a la velocidad que se veía antes: 1/40 − 1/30 vueltas por segundo = una vuelta hacia atrás cada 120 s. */
+.hero-trazos { width:calc(84% * .82); height:calc(84% * .82); border:1.5px dashed color-mix(in srgb,var(--tipo-hero) 45%,#ffffff2a); border-radius:50%; animation:anillo 120s linear infinite reverse; }
 .hero-orbita::after { content:''; position:absolute; top:13%; left:13%; width:9px; height:9px; border-radius:50%; background:var(--lima); box-shadow:0 0 14px var(--lima); }
 .hero-suelo { align-self:end; width:50%; height:8%; margin-bottom:10%; border-radius:50%; background:radial-gradient(closest-side,#000000b0,transparent); animation:sombra 3.5s ease-in-out infinite; }
 .hero-altar img { position:relative; width:76%; max-width:none; filter:drop-shadow(0 0 30px color-mix(in srgb,var(--tipo-hero) 50%,transparent)) drop-shadow(0 22px 18px #000000a0); animation:flotar 3.5s ease-in-out infinite; transition:opacity .3s ease,transform .3s ease; }
 .hero-altar img.cambiando { opacity:0; transform:translateY(10px) scale(.94); }
 .hero-altar img:not([src]) { visibility:hidden; }
 
-.hero-tarjeta { position:absolute; right:-4px; bottom:100px; z-index:2; display:grid; justify-items:start; gap:6px; min-width:210px; padding:16px 20px 18px; border:1px solid color-mix(in srgb,var(--tipo-hero) 45%,#ffffff1f); border-radius:18px; background:linear-gradient(150deg,#ffffff14,#ffffff04),#0a1712e8; box-shadow:0 24px 50px #0009,inset 0 1px 0 #ffffff14; animation:etiqueta-flota 4s ease-in-out infinite; transition:opacity .25s ease,border-color .9s ease; }
+.hero-tarjeta { position:absolute; right:-4px; bottom:100px; z-index:2; display:grid; justify-items:start; gap:6px; min-width:210px; padding:16px 20px 18px; border:1px solid color-mix(in srgb,var(--tipo-hero) 45%,#ffffff1f); border-radius:18px; background:linear-gradient(150deg,#ffffff14,#ffffff04),#0a1712e8; box-shadow:0 24px 50px #0009,inset 0 1px 0 #ffffff14; animation:etiqueta-flota 4s ease-in-out infinite; transition:opacity .25s ease; } /* el borde ya se funde con --tipo-hero */
 .hero-tarjeta small { color:var(--apagado); font-size:10px; font-weight:800; letter-spacing:1.6px; }
 .hero-tarjeta strong { font-family:var(--serif); font-size:27px; font-weight:400; line-height:1.05; }
 .hero-tipos, .del-dia-tipos { display:flex; flex-wrap:wrap; gap:6px; }
@@ -90,7 +95,7 @@
 .hero-tarjeta.cambiando, .hero-marca-agua.cambiando { opacity:0; }
 
 .hero-miniaturas { position:relative; z-index:1; display:flex; justify-content:center; gap:4px; max-width:100%; padding:5px; overflow-x:auto; scrollbar-width:none; border:1px solid #ffffff14; border-radius:99px; background:#08140fb8; }
-.hero-miniatura { position:relative; display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0; overflow:hidden; border:1px solid transparent; border-radius:50%; background:#ffffff06; transition:background .2s,border-color .2s,transform .2s; }
+.hero-miniatura { position:relative; display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0; overflow:hidden; border:1px solid transparent; border-radius:50%; background:#ffffff06; transition:transform .2s; } /* sin transición de color: con --tipo-hero fundiéndose, se reiniciaba en cada fotograma */
 .hero-miniatura img { width:72px; height:72px; max-width:none; opacity:.7; filter:grayscale(.4); transition:opacity .2s,filter .2s; }
 .hero-miniatura:hover { transform:translateY(-2px); background:#ffffff14; }
 .hero-miniatura:hover img, .hero-miniatura[aria-pressed="true"] img { opacity:1; filter:none; }
@@ -128,9 +133,10 @@ a.camino:hover .camino-flecha { border-color:var(--camino); background:var(--cam
 .camino-aventura strong em { background-image:linear-gradient(90deg,#f6f8fc,#c8d2e6 45%,#f0a8c8); }
 .camino-aventura p { max-width:52ch; }
 .inicio-aventura-estrellas { display:flex; gap:7px; margin-top:6px; }
-.inicio-aventura-estrellas i { width:12px; height:12px; border:1px solid color-mix(in srgb,var(--color) 70%,transparent); border-radius:50%; background:#0b1022; }
+.inicio-aventura-estrellas i { position:relative; width:12px; height:12px; border:1px solid color-mix(in srgb,var(--color) 70%,transparent); border-radius:50%; background:#0b1022; }
 .inicio-aventura-estrellas i.ganada { background:var(--color); box-shadow:0 0 10px var(--color); }
-.inicio-aventura-estrellas i.actual { animation:latido-estrella 2s ease-in-out infinite; }
+.inicio-aventura-estrellas i.actual::after { content:""; position:absolute; inset:-1px; border-radius:50%; background:color-mix(in srgb,var(--color) 60%,transparent);
+  animation:latido-estrella 2s ease-in-out infinite; }
 .inicio-aventura-escena { position:absolute; right:0; bottom:0; z-index:-1; width:min(42%,520px); height:100%; }
 .inicio-aventura-foco { position:absolute; left:50%; top:-10%; width:70%; height:110%; translate:-50% 0; background:linear-gradient(#f6f8fc33,transparent 85%); clip-path:polygon(42% 0,58% 0,100% 100%,0 100%); filter:blur(5px); }
 .inicio-aventura-escena::after { content:''; position:absolute; left:50%; bottom:22px; width:46%; height:26px; translate:-50% 0; border-radius:50%; background:radial-gradient(ellipse,#3a4466,#141a2e 70%); box-shadow:0 0 30px #c8d2e633; }
@@ -138,7 +144,7 @@ a.camino:hover .camino-flecha { border-color:var(--camino); background:var(--cam
 .inicio-aventura-retrato { display:block; width:auto; height:240px; image-rendering:pixelated; filter:drop-shadow(0 10px 10px #000b); transition:transform .4s ease; }
 a.camino-aventura:hover .inicio-aventura-retrato { transform:translateY(-6px); }
 .inicio-aventura-retrato.retrato-anime { height:224px; } /* tu entrenador: 112 de alto, ×2 */
-@keyframes latido-estrella { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--color) 60%,transparent); } 50% { box-shadow:0 0 0 5px transparent; } }
+@keyframes latido-estrella { 0% { opacity:1; scale:1; } 50%,100% { opacity:0; scale:1.85; } }
 
 /* Legendarios: un trozo de su cielo nocturno, con el anillo dorado del altar y tres leyendas */
 .camino-leyendas { --camino:#e8c873; grid-column:span 2; grid-row:span 2; min-height:560px; border-color:#e8c87330;
@@ -302,8 +308,8 @@ a.camino-quien:hover .camino-silueta { filter:drop-shadow(0 12px 18px #000a); tr
 
 @media (prefers-reduced-motion:reduce) {
   .hero, .del-dia, .hero-cambia { transition:none; }
-  .inicio-aventura-estrellas i.actual { animation:none; }
-  .hero-halo, .hero-runas, .hero-orbita, .hero-orbita::before, .hero-suelo,
+  .inicio-aventura-estrellas i.actual::after { animation:none; opacity:0; }
+  .hero-halo, .hero-runas, .hero-orbita, .hero-trazos, .hero-suelo,
   .hero-altar img, .hero-tarjeta, .hero-cinta-pista, .camino-estrellas, .leyendas-altar-runas, .del-dia-halo::before,
   .del-dia-arte img, .esqueleto, .linea-esqueleto { animation:none !important; }
   .hero-miniatura::after { display:none; }

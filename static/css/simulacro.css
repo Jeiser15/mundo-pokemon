@@ -163,7 +163,7 @@ body.batalla-abierta { overflow:hidden; } /* congela la página de fondo */
 .accion-evolucionar strong { color:white; font-size:15px; letter-spacing:1px; text-shadow:2px 2px 0 #000a; }
 .accion-evolucionar small { color:#e6ddff; font-size:10.5px; }
 .accion-evolucionar:hover:not(:disabled) { background:linear-gradient(90deg,#4a2a74,#2a4a74); }
-.evolucion-destello { position:absolute; inset:0 auto 0 -40%; width:30%; background:linear-gradient(90deg,transparent,#ffffff66,transparent); animation:destello-boton 1.8s ease-in-out infinite; }
+.evolucion-destello { position:absolute; inset:0 auto 0 0; width:30%; background:linear-gradient(90deg,transparent,#ffffff66,transparent); animation:destello-boton 1.8s ease-in-out infinite; }
 .mando-equipo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .opcion-luchador { display:grid; grid-template-columns:40px 1fr; grid-template-areas:"img nombre" "img tipos" "pv pv" "texto texto"; align-items:center; gap:2px 6px; padding:6px; border:3px solid var(--borde); background:color-mix(in srgb,var(--color-tipo) 22%,#2a2116); box-shadow:3px 3px 0 var(--borde); color:var(--texto); text-align:left; }
 .opcion-luchador:hover { background:color-mix(in srgb,var(--color-tipo) 38%,#2a2116); }
@@ -238,7 +238,7 @@ body.batalla-abierta { overflow:hidden; } /* congela la página de fondo */
 .en-pantalla-completa .arena-bocadillo { top:140px; }
 
 @keyframes arcoiris { to { background-position:-200% 0; } }
-@keyframes destello-boton { 0% { left:-40%; } 60%,100% { left:120%; } }
+@keyframes destello-boton { 0% { translate:-133% 0; } 60%,100% { translate:400% 0; } }
 @keyframes ventana-aparece { from { opacity:0; transform:scale(.92); } }
 @keyframes parpadeo-texto { 50% { opacity:.35; } }
 @keyframes final-sello { from { opacity:0; transform:scale(2); } }

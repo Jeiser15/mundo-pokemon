@@ -109,10 +109,10 @@ function herramientas(ctx) {
 /** Rellena todo el lienzo píxel a píxel: colorDe(x, y) → [r, g, b]. */
 function pintarTerreno(ctx, colorDe) {
   const imagen = ctx.createImageData(ANCHO, ALTO);
-  for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
+  const datos = imagen.data;
+  for (let y = 0, i = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++, i += 4) {
     const [r, g, b] = colorDe(x, y);
-    const i = (y * ANCHO + x) * 4;
-    imagen.data[i] = r; imagen.data[i + 1] = g; imagen.data[i + 2] = b; imagen.data[i + 3] = 255;
+    datos[i] = r; datos[i + 1] = g; datos[i + 2] = b; datos[i + 3] = 255;
   }
   ctx.putImageData(imagen, 0, 0);
 }
@@ -124,18 +124,32 @@ function pintarTerreno(ctx, colorDe) {
 function iluminar(ctx, luces) {
   const imagen = ctx.getImageData(0, 0, ANCHO, ALTO);
   const d = imagen.data;
-  const fuentes = luces.map(l => ({ ...l, rgb: aRgb(l.color || '#000000'), ry: l.ry || l.r }));
-  for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
-    let r = 0; let g = 0; let b = 0; let sombra = 0;
-    for (const l of fuentes) {
-      const dx = (x - l.x) / l.r; const dy = (y - l.y) / l.ry; const d2 = dx * dx + dy * dy;
-      if (d2 >= 1) continue;
-      const f = Math.floor((1 - Math.sqrt(d2)) ** 1.6 * 5 + umbral(x, y)) / 5 * Math.abs(l.fuerza);
-      if (l.fuerza < 0) sombra = Math.max(sombra, f);
-      else { r += l.rgb[0] * f; g += l.rgb[1] * f; b += l.rgb[2] * f; }
+  // Cada luz solo recorre su recuadro (antes, todas las luces en cada píxel del lienzo: ~1,4 s al cargar el Duelo).
+  // Se suma en el mismo orden que antes: el resultado es idéntico píxel a píxel.
+  const total = ANCHO * ALTO;
+  const suma = new Float64Array(total * 3);
+  const sombras = new Float64Array(total);
+  for (const l of luces) {
+    const rgb = aRgb(l.color || '#000000');
+    const ry = l.ry || l.r;
+    const fuerza = Math.abs(l.fuerza);
+    const x0 = Math.max(0, Math.floor(l.x - l.r)); const x1 = Math.min(ANCHO - 1, Math.ceil(l.x + l.r));
+    const y0 = Math.max(0, Math.floor(l.y - ry)); const y1 = Math.min(ALTO - 1, Math.ceil(l.y + ry));
+    for (let y = y0; y <= y1; y++) {
+      const dy = (y - l.y) / ry;
+      for (let x = x0; x <= x1; x++) {
+        const dx = (x - l.x) / l.r; const d2 = dx * dx + dy * dy;
+        if (d2 >= 1) continue;
+        const f = Math.floor((1 - Math.sqrt(d2)) ** 1.6 * 5 + umbral(x, y)) / 5 * fuerza;
+        const p = y * ANCHO + x;
+        if (l.fuerza < 0) { if (f > sombras[p]) sombras[p] = f; } else { suma[p * 3] += rgb[0] * f; suma[p * 3 + 1] += rgb[1] * f; suma[p * 3 + 2] += rgb[2] * f; }
+      }
     }
+  }
+  for (let p = 0; p < total; p++) {
+    const r = suma[p * 3]; const g = suma[p * 3 + 1]; const b = suma[p * 3 + 2]; const sombra = sombras[p];
     if (!r && !g && !b && !sombra) continue;
-    const i = (y * ANCHO + x) * 4;
+    const i = p * 4;
     const k = 1 - Math.min(0.9, sombra);
     d[i] = Math.min(255, d[i] * k + r); d[i + 1] = Math.min(255, d[i + 1] * k + g); d[i + 2] = Math.min(255, d[i + 2] * k + b);
   }
@@ -325,7 +339,9 @@ function volcan(ctx, azar) {
 const MAR = paleta('#103a6a', '#17528a', '#1f6ca4', '#2888bc', '#3aa6cc', '#5ac4d6');
 const ARENA = paleta('#d2b984', '#dcc490', '#e4ce9c', '#ecd8a8', '#f2e2b6');
 /** Borde del agua (ondulado). */
-const ORILLA = x => 60 + Math.sin(x / 41) * 4 + Math.sin(x / 13) * 1.5;
+const orillaEn = x => 60 + Math.sin(x / 41) * 4 + Math.sin(x / 13) * 1.5;
+const ORILLAS = Float64Array.from({ length: ANCHO }, (_, x) => orillaEn(x)); // se pide en cada píxel: mejor de una tabla
+const ORILLA = x => (Number.isInteger(x) && x >= 0 && x < ANCHO ? ORILLAS[x] : orillaEn(x));
 const MUELLE = { x: 368, ancho: 30, hasta: 96 };
 const POZA_MAREA = { x: 420, y: 236, rx: 34, ry: 13 };
 
@@ -1039,12 +1055,31 @@ export const pixel = { herramientas, ruido, generador, paleta, tonoDe, umbral, a
  * `colores`: los dos de la región (solo el estadio los usa: público, pancartas y luces).
  */
 export function dibujarFondo(escenario, { colores } = {}) {
+  // Siempre sale igual (semilla fija): se pinta una vez y se reutiliza. Quien lo usa solo lo copia (drawImage).
+  const clave = `${escenario}|${colores || ''}`;
+  if (!fondosPintados.has(clave)) fondosPintados.set(clave, pintarFondo(escenario, colores));
+  return fondosPintados.get(clave);
+}
+const fondosPintados = new Map();
+
+function pintarFondo(escenario, colores) {
   const lienzo = document.createElement('canvas');
   lienzo.width = ANCHO;
   lienzo.height = ALTO;
-  const ctx = lienzo.getContext('2d');
+  // Se pinta en un lienzo de CPU (willReadFrequently: iluminar() lee sus píxeles; con la GPU, cada lectura costaba
+  // ~130 ms) y se copia una vez a uno normal, que es el que se dibuja en cada fotograma de la arena.
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true });
   (DIBUJOS[escenario] || bosque)(ctx, generador(20261118), colores ? { colores } : {});
-  return lienzo;
+  return copiaParaDibujar(lienzo);
+}
+
+/** Copia un lienzo de CPU a uno normal (acelerado): dibujarlo después en cada fotograma no lo vuelve a subir a la GPU. */
+export function copiaParaDibujar(origen) {
+  const copia = document.createElement('canvas');
+  copia.width = origen.width;
+  copia.height = origen.height;
+  copia.getContext('2d').drawImage(origen, 0, 0);
+  return copia;
 }
 
 // --- Lo que se mueve en cada escenario ------------------------------------------------------------------

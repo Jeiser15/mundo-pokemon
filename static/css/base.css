@@ -100,9 +100,10 @@ footer a { color:#e2f4ce; }
    propio (no hay bordes entre bandas): cada una pide su luz con data-luz y js/mundo.js la funde.
    Lenguaje de Legendarios y el Duelo (oscuro, serifa, líneas finas, vidrio) en verde noche y lima.
    ============================================================================= */
-/* Registradas para que la luz cambie de color con una transición. */
-@property --luz-a { syntax:'<color>'; inherits:true; initial-value:#5f9b60; }
-@property --luz-b { syntax:'<color>'; inherits:true; initial-value:#8fbf5e; }
+/* Registradas para que la luz cambie de color con una transición. inherits:false: solo las usa .mundo-fondo, y así
+   el fundido no obliga a recalcular sus capas hijas (las esporas, animadas) en cada fotograma. */
+@property --luz-a { syntax:'<color>'; inherits:false; initial-value:#5f9b60; }
+@property --luz-b { syntax:'<color>'; inherits:false; initial-value:#8fbf5e; }
 
 body[data-mundo] { --noche:#06110c; --crema:#eef0e2; --apagado:#9fb09c; --lima:#c9ed96; --lima-oscura:#8fbf5e;
   background:var(--noche); }
@@ -113,7 +114,7 @@ body[data-mundo] { --noche:#06110c; --crema:#eef0e2; --apagado:#9fb09c; --lima:#
     radial-gradient(55% 60% at 4% 94%,color-mix(in srgb,var(--luz-b) 22%,transparent),transparent 72%),
     radial-gradient(80% 60% at 50% 55%,#0d241a,transparent 75%),
     #06110c;
-  transition:--luz-a 1.6s ease,--luz-b 1.6s ease; }
+  transition:--luz-a .9s ease,--luz-b .9s ease; } /* lo mismo que --tipo-hero: así los dos fundidos van en los mismos fotogramas */
 body[data-mundo] .mundo-fondo { display:block; }
 /* Viñeta (da profundidad) y grano muy fino (evita que el degradado se vea a escalones). */
 .mundo-fondo::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 45%,transparent 50%,#0000008c); }
